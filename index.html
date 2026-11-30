@@ -1288,6 +1288,8 @@
     let voices = [];
     let speakTok = 0;
 
+    const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+
     function scoreVoice(v) {
       let s = 0;
       const lang = v.lang.replace("_", "-");
@@ -1298,9 +1300,15 @@
     }
     function pickVoice() {
       if (!voices.length) return null;
-      const saved = voices.find(v => v.voiceURI === state.settings.voice);
+      // 오프라인에서는 기기에 설치된 음성만 사용(온라인 전용 음성은 소리가 나지 않음)
+      let pool = voices;
+      if (isOffline()) {
+        const local = voices.filter(v => v.localService);
+        if (local.length) pool = local;
+      }
+      const saved = pool.find(v => v.voiceURI === state.settings.voice);
       if (saved) return saved;
-      return [...voices].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0];
+      return [...pool].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0];
     }
     function loadVoices() {
       if (!("speechSynthesis" in window)) return;
@@ -1600,6 +1608,10 @@
         showToast("이 브라우저는 음성 인식을 지원하지 않습니다. Chrome 사용을 권장합니다.");
         return;
       }
+      if (isOffline()) {
+        showToast("오프라인에서는 따라 말하기 채점을 쓸 수 없습니다.");
+        return;
+      }
       const card = currentSetCards()[i];
       if (!card || !out) return;
       stopAll();
@@ -1641,7 +1653,9 @@
           `<strong>${esc(entry.word)}</strong> ${phonetic ? `<span style="color:var(--primary);">${esc(phonetic)}</span>` : ""} ` +
           `${m.partOfSpeech ? `<em>(${esc(m.partOfSpeech)})</em>` : ""}<br>${esc(def)}`;
       } catch (e) {
-        previewEl.textContent = "영영 사전 항목을 찾지 못했습니다. 한국어 뜻을 직접 입력해 저장하세요.";
+        previewEl.textContent = isOffline()
+          ? "오프라인이라 사전을 조회할 수 없습니다. 한국어 뜻을 직접 입력해 저장하세요."
+          : "영영 사전 항목을 찾지 못했습니다. 한국어 뜻을 직접 입력해 저장하세요.";
       }
     }
 
@@ -2232,6 +2246,16 @@
     renderShadowing();
     syncYouTube();
     updateStats();
+
+    // 오프라인 지원: 서비스 워커가 앱 파일을 기기에 저장
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+    if (window.addEventListener) {
+      window.addEventListener("offline", () => showToast("오프라인 상태입니다. 쉐도잉과 복습은 계속 쓸 수 있습니다."));
+      window.addEventListener("online", () => showToast("다시 온라인입니다."));
+    }
+    if (isOffline()) showToast("오프라인 모드로 실행 중입니다.");
   })();
   </script>
 </body>
