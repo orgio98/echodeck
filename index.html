@@ -89,12 +89,13 @@
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--muted);
-      padding: 9px 10px;
+      padding: 9px 4px;
       border-radius: 10px;
       font-weight: 600;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       cursor: pointer;
       transition: 0.15s;
+      white-space: nowrap;
     }
     .tab-btn.active {
       background: var(--primary);
@@ -192,7 +193,40 @@
       margin-bottom: 14px;
       display: none;
     }
-    .yt-box.visible { display: block; }
+    .yt-box.docked { display: block; margin-bottom: 16px; }
+    .yt-box.mini {
+      display: block;
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      width: min(300px, 72vw);
+      z-index: 50;
+      margin: 0;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.35);
+    }
+    .yt-box.mini .yt-aspect { padding-top: 56.25%; }
+    .yt-box.mini .yt-bar { display: none; }
+    .video-item {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .video-item:last-child { border-bottom: none; }
+    .video-thumb {
+      width: 112px;
+      height: 63px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #0f172a;
+      flex-shrink: 0;
+    }
+    .video-item .meta { flex: 1; min-width: 0; }
+    .video-item .meta strong { display: block; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .video-item .meta span { font-size: 0.78rem; color: var(--muted); }
+    .cap-time { width: 92px; }
+    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
     .yt-aspect {
       position: relative;
       width: 100%;
@@ -540,13 +574,24 @@
       <div class="stats-pill">복습 <strong id="dueCountBadge">0</strong> · 새 표현 <strong id="newCountBadge">0</strong> · 🔥 <strong id="streakBadge">0</strong>일</div>
     </div>
     <nav class="tabs">
-      <button type="button" class="tab-btn active" data-tab="shadowing">1. 쉐도잉</button>
-      <button type="button" class="tab-btn" data-tab="srs">2. 오늘의 학습</button>
-      <button type="button" class="tab-btn" data-tab="deck">3. 표현 목록</button>
+      <button type="button" class="tab-btn active" data-tab="shadowing">쉐도잉</button>
+      <button type="button" class="tab-btn" data-tab="srs">오늘의 학습</button>
+      <button type="button" class="tab-btn" data-tab="video">영상</button>
+      <button type="button" class="tab-btn" data-tab="deck">표현 목록</button>
     </nav>
   </header>
 
   <main>
+    <!-- YouTube 플레이어: 영상 탭에서는 크게, 다른 탭에서 영상 구간을 재생할 때는 오른쪽 아래 작은 창으로 표시 -->
+    <div id="ytDock" class="yt-box">
+      <div class="yt-aspect">
+        <div id="ytPlayerContainer"></div>
+      </div>
+      <div class="yt-bar">
+        <span id="ytStatusText"></span>
+      </div>
+    </div>
+
     <!-- TAB 1: SHADOWING -->
     <section id="view-shadowing" class="view active">
       <div class="card">
@@ -581,40 +626,16 @@
           <label><input type="checkbox" id="gapToggle" /> 따라 말할 틈 두기</label>
           <label><input type="checkbox" id="hideEnToggle" /> 영어 가리기 (듣기 훈련)</label>
           <label><input type="checkbox" id="hideKoToggle" /> 해석 가리기</label>
-          <button type="button" id="toggleYtSetupBtn" class="sm">🎬 YouTube 연결</button>
           <button type="button" id="toggleAddBtn" class="sm">+ 내 문장 추가</button>
-        </div>
-
-        <div id="ytSetupBox" class="quick-box">
-          <strong>현재 상황에 YouTube 영상 연결</strong>
-          <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">'내 문장'에 시작·종료 초를 입력하면 해당 구간이 영상 원음으로 재생됩니다. (https:// 환경 필요)</div>
-          <div class="form-grid">
-            <input type="text" id="ytUrlInput" placeholder="예: https://youtu.be/영상ID 또는 11자리 ID" />
-            <div style="display:flex; gap:6px;">
-              <button type="button" id="applyYtBtn" class="primary sm">영상 적용</button>
-              <button type="button" id="clearYtBtn" class="sm">연결 해제</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="ytPlayerBox" class="yt-box">
-          <div class="yt-aspect">
-            <div id="ytPlayerContainer"></div>
-          </div>
-          <div class="yt-bar">
-            <span id="ytStatusText">YouTube 구간 싱크 대기 중</span>
-            <button type="button" id="captureTimeBtn" class="sm" style="background:#334155; color:#fff; border-color:#475569;">현재 재생초 확인</button>
-          </div>
         </div>
 
         <div id="customBox" class="quick-box">
           <strong>현재 상황에 내 문장 추가 (SRS에도 자동 등록)</strong>
-          <div class="form-grid-4">
+          <div class="form-grid">
             <input type="text" id="newEn" placeholder="영어 문장" />
             <input type="text" id="newKo" placeholder="한국어 해석" />
-            <input type="number" id="newStart" step="0.1" placeholder="시작(초)" />
-            <input type="number" id="newEnd" step="0.1" placeholder="종료(초)" />
           </div>
+          <div class="hint">YouTube 영상의 문장은 '영상' 탭에서 구간과 함께 저장하세요.</div>
           <div style="margin-top:8px;">
             <button type="button" id="saveCustomBtn" class="primary sm">문장 등록</button>
           </div>
@@ -673,6 +694,52 @@
         </div>
         <div id="srsContainer"></div>
         <div class="kbd-hint">키보드: Space 정답 확인 · 1 Again · 2 Hard · 3 Good · 4 Easy</div>
+      </div>
+    </section>
+
+    <!-- TAB: VIDEO -->
+    <section id="view-video" class="view">
+      <div class="card" id="videoWork" style="display:none;">
+        <div class="card-title">
+          <span id="videoTitle"></span>
+          <button type="button" id="closeVideoBtn" class="sm">영상 닫기</button>
+        </div>
+        <div class="controls-bar">
+          <button type="button" id="back3Btn" class="sm">◀ 3초</button>
+          <button type="button" id="fwd3Btn" class="sm">3초 ▶</button>
+          <button type="button" id="capStartBtn" class="sm accent">시작 지점 잡기</button>
+          <input type="number" id="capStart" class="cap-time" step="0.1" min="0" placeholder="시작(초)" />
+          <button type="button" id="capEndBtn" class="sm accent">끝 지점 잡기</button>
+          <input type="number" id="capEnd" class="cap-time" step="0.1" min="0" placeholder="끝(초)" />
+          <button type="button" id="capPreviewBtn" class="sm">▶ 구간 미리듣기</button>
+        </div>
+        <div class="form-grid">
+          <input type="text" id="capEn" class="full" placeholder="영어 문장 (들리는 대로 입력)" />
+          <input type="text" id="capKo" class="full" placeholder="한국어 해석" />
+          <input type="text" id="capExpr" placeholder="핵심 표현 (선택)" />
+          <input type="text" id="capMeaning" placeholder="핵심 표현 뜻 (선택)" />
+          <select id="capCategory"></select>
+          <button type="button" id="capSaveBtn" class="primary">문장 저장</button>
+        </div>
+        <div class="hint">저장한 문장은 쉐도잉의 '내 문장'과 오늘의 학습에 들어가고, 들을 때 이 영상의 원래 음성이 재생됩니다.</div>
+        <div id="videoSentenceList" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>YouTube 영상 추가</span></div>
+        <div class="form-grid">
+          <input type="text" id="videoUrlInput" placeholder="YouTube 링크 붙여넣기" />
+          <input type="text" id="videoTitleInput" placeholder="제목 (비워 두면 자동)" />
+        </div>
+        <div style="margin-top:10px;">
+          <button type="button" id="addVideoBtn" class="primary">영상 추가</button>
+        </div>
+        <div class="hint">영상 재생에는 인터넷 연결이 필요합니다. 올린 사람이 외부 재생을 막아 둔 영상은 재생되지 않습니다.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>내 영상</span></div>
+        <div id="videoList"></div>
       </div>
     </section>
 
@@ -1121,6 +1188,7 @@
         progress: {},
         userCards: [],
         yt: {},
+        videos: [],
         log: {},
         settings: { newPerDay: 10, rate: 1, voice: "", gap: true, hideEn: false, hideKo: false, repeat: 1 }
       };
@@ -1135,8 +1203,24 @@
       if (raw.progress && typeof raw.progress === "object") st.progress = raw.progress;
       if (Array.isArray(raw.userCards)) st.userCards = raw.userCards.filter(u => u && u.id);
       if (raw.yt && typeof raw.yt === "object") st.yt = raw.yt;
+      if (Array.isArray(raw.videos)) st.videos = raw.videos.filter(v => v && v.id && v.yt);
       if (raw.log && typeof raw.log === "object") st.log = raw.log;
       if (raw.settings && typeof raw.settings === "object") Object.assign(st.settings, raw.settings);
+      return upgradeVideos(st);
+    }
+
+    // 예전의 '상황별 YouTube 연결'을 영상 목록으로 옮김
+    function upgradeVideos(st) {
+      if (!Array.isArray(st.videos)) st.videos = [];
+      Object.keys(st.yt || {}).forEach(cat => {
+        const yt = st.yt[cat];
+        if (!yt) return;
+        if (!st.videos.some(v => v.yt === yt)) st.videos.push({ id: "v_" + yt, yt, title: `${catLabel(cat)} 영상` });
+        st.userCards.forEach(u => {
+          if (!u.vid && validCat(u.cat) === cat && typeof u.start === "number" && typeof u.end === "number") u.vid = yt;
+        });
+      });
+      st.yt = {};
       return st;
     }
 
@@ -1201,6 +1285,7 @@
         const s5 = JSON.parse(safeGet(V5_SCRIPTS_KEY) || "null");
         if (c5 || s5) migrateV5(st, c5, s5);
       } catch (e) {}
+      upgradeVideos(st);
       safeSet(STATE_KEY, JSON.stringify(st));
       return st;
     }
@@ -1217,6 +1302,7 @@
           marked: markExample(en, u.expr), en, ko: u.ko || "", ipa: u.ipa || "",
           start: typeof u.start === "number" ? u.start : null,
           end: typeof u.end === "number" ? u.end : null,
+          vid: u.vid || "",
           user: true
         };
       });
@@ -1380,8 +1466,12 @@
     let ytTimer = null;
     let dictAudioUrl = null;
 
-    // YouTube (영상 ID가 있을 때만 API 로드)
-    let ytPlayer = null, ytApiLoading = false, ytApiReady = false, ytLoadedId = "";
+    // YouTube (영상을 처음 쓸 때만 API 로드)
+    let ytPlayer = null, ytReady = false, ytPending = null, ytLoadedId = "";
+    let ytApiLoading = false, ytApiReady = false;
+    let ytBusy = false, ytFailed = false, ytIdleTimer = null;
+    const vt = { cur: null };
+    const curVideo = () => state.videos.find(v => v.id === vt.cur) || null;
 
     function ensureYouTubeApi(callback) {
       if (ytApiReady && window.YT && window.YT.Player) { callback(); return; }
@@ -1390,7 +1480,7 @@
         ytApiLoading = true;
         const tag = document.createElement("script");
         tag.src = "https://www.youtube.com/iframe_api";
-        tag.onerror = () => showToast("YouTube API를 불러오지 못했습니다. TTS로 재생합니다.");
+        tag.onerror = () => { ytApiLoading = false; ytFailed = true; showToast("YouTube를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요."); };
         document.head.appendChild(tag);
       }
     }
@@ -1398,34 +1488,88 @@
       const t = (input || "").trim();
       if (!t) return "";
       if (/^[a-zA-Z0-9_-]{11}$/.test(t)) return t;
-      const m = t.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+      const m = t.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([a-zA-Z0-9_-]{11})/);
       return m ? m[1] : "";
     }
-    function syncYouTube() {
-      const id = state.yt[ui.cat] || "";
-      const box = $("ytPlayerBox");
-      $("ytUrlInput").value = id;
-      if (!id) {
-        box.classList.remove("visible");
-        try { if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo(); } catch (e) {}
-        return;
-      }
-      box.classList.add("visible");
-      if (id === ytLoadedId) return;
+
+    function updateDock() {
+      const dock = $("ytDock");
+      const inVideo = activeTab() === "video" && !!curVideo();
+      dock.classList.toggle("docked", inVideo);
+      dock.classList.toggle("mini", !inVideo && ytBusy);
+    }
+
+    // 플레이어를 준비해 해당 영상의 start 초로 이동(autoplay면 재생)
+    function withPlayer(yt, start, autoplay, cb) {
+      const act = () => {
+        try {
+          if (ytLoadedId !== yt) {
+            ytLoadedId = yt;
+            if (autoplay) ytPlayer.loadVideoById({ videoId: yt, startSeconds: start });
+            else ytPlayer.cueVideoById({ videoId: yt, startSeconds: start });
+          } else if (autoplay) {
+            ytPlayer.seekTo(start, true);
+            ytPlayer.playVideo();
+          }
+        } catch (e) {}
+        if (cb) cb();
+      };
+      if (ytReady) { act(); return; }
+      ytPending = act;
       ensureYouTubeApi(() => {
-        const playerVars = { playsinline: 1, rel: 0, modestbranding: 1 };
+        if (ytPlayer) return;
+        const playerVars = { playsinline: 1, rel: 0, start: Math.floor(start) };
         if (window.location.origin && window.location.origin.startsWith("http")) playerVars.origin = window.location.origin;
-        if (!ytPlayer) {
-          ytPlayer = new YT.Player("ytPlayerContainer", {
-            videoId: id, playerVars,
-            events: { onReady: () => { $("ytStatusText").textContent = `연결됨: ${id}`; } }
-          });
-        } else if (ytPlayer.cueVideoById) {
-          ytPlayer.cueVideoById(id);
-          $("ytStatusText").textContent = `연결됨: ${id}`;
-        }
-        ytLoadedId = id;
+        ytPlayer = new YT.Player("ytPlayerContainer", {
+          videoId: yt, playerVars,
+          events: {
+            onReady: () => {
+              ytReady = true;
+              ytLoadedId = yt;
+              const f = ytPending; ytPending = null;
+              if (f) f();
+            },
+            onError: () => {
+              ytFailed = true;
+              showToast("이 영상은 재생할 수 없습니다. (외부 재생이 막혀 있거나 삭제된 영상)");
+            }
+          }
+        });
       });
+    }
+
+    // 영상의 start~end 구간만 재생. 재생이 시작되지 않으면 기계 음성으로 대신함
+    function playSegment(yt, start, end, my, fin, fallbackText) {
+      clearInterval(ytTimer);
+      clearTimeout(ytIdleTimer);
+      ytBusy = true;
+      ytFailed = false;
+      updateDock();
+      const t0 = Date.now();
+      let started = false;
+      const release = () => {
+        clearInterval(ytTimer);
+        ytIdleTimer = setTimeout(() => { ytBusy = false; updateDock(); }, 2500);
+      };
+      withPlayer(yt, start, true, () => {
+        try { ytPlayer.setPlaybackRate(Number(state.settings.rate) || 1); } catch (e) {}
+      });
+      ytTimer = setInterval(() => {
+        if (my !== session) { clearInterval(ytTimer); return; }
+        let now = -1, st = -1;
+        try { if (ytReady) { now = ytPlayer.getCurrentTime(); st = ytPlayer.getPlayerState(); } } catch (e) {}
+        const elapsed = Date.now() - t0;
+        if (st === 1 && elapsed > 400 && now >= start - 1) started = true;
+        if (started && (now >= end || st === 0)) {
+          try { ytPlayer.pauseVideo(); } catch (e) {}
+          release();
+          fin();
+        } else if (!started && (ytFailed || elapsed > 7000)) {
+          try { ytPlayer.pauseVideo(); } catch (e) {}
+          release();
+          if (fallbackText) speak(fallbackText, fin); else fin();
+        }
+      }, 120);
     }
 
     function currentSetCards() {
@@ -1486,7 +1630,7 @@
               ${statusBadge(c.id)}
             </div>
             <div class="en-line ${hideEn ? "blurred" : ""}" data-reveal="1">
-              ${timing ? `<span class="time-chip">${c.start}s–${c.end}s</span>` : ""}${tokenize(c, i)}
+              ${timing ? `<span class="time-chip">${c.vid ? "🎬 " : ""}${c.start}s–${c.end}s</span>` : ""}${tokenize(c, i)}
             </div>
             ${c.ko ? `<div class="ko-line ${hideKo ? "blurred" : ""}" data-reveal="1">${esc(c.ko)}</div>` : `<div class="ko-line"></div>`}
             <div class="sentence-actions">
@@ -1525,32 +1669,26 @@
       clearTimeout(gapTimer);
       clearInterval(ytTimer);
       cancelSpeech();
-      try { if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo(); } catch (e) {}
+      clearTimeout(ytIdleTimer);
+      try { if (ytReady) ytPlayer.pauseVideo(); } catch (e) {}
+      ytBusy = false;
+      updateDock();
       updatePlayingUI(false);
     }
 
     function playCard(card, my, done) {
       const t0 = Date.now();
       const fin = () => { if (my === session) done(Date.now() - t0); };
-      const useYt = state.yt[card.cat] && ytPlayer && ytPlayer.seekTo &&
-        typeof card.start === "number" && typeof card.end === "number" && card.end > card.start;
-      if (useYt) {
-        clearInterval(ytTimer);
-        try { ytPlayer.setPlaybackRate(Number(state.settings.rate) || 1); } catch (e) {}
-        ytPlayer.seekTo(card.start, true);
-        ytPlayer.playVideo();
-        $("ytStatusText").textContent = `구간 재생: ${card.start}s ~ ${card.end}s`;
-        ytTimer = setInterval(() => {
-          if (my !== session) { clearInterval(ytTimer); return; }
-          if (ytPlayer.getCurrentTime && ytPlayer.getCurrentTime() >= card.end) {
-            clearInterval(ytTimer);
-            ytPlayer.pauseVideo();
-            fin();
-          }
-        }, 120);
-      } else {
-        speak(card.en, fin);
-      }
+      const seg = card.vid && typeof card.start === "number" && typeof card.end === "number" &&
+        card.end > card.start && !isOffline();
+      if (seg) playSegment(card.vid, card.start, card.end, my, fin, card.en);
+      else speak(card.en, fin);
+    }
+
+    // 카드 한 장 듣기: 영상 구간이 있으면 원래 음성, 없으면 기계 음성
+    function sayCard(card) {
+      stopAll();
+      playCard(card, session, () => {});
     }
 
     function runChain(list, i, mode, my, rep) {
@@ -1673,7 +1811,7 @@
     function addUserCard(fields) {
       const id = "c_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
       state.userCards.unshift(Object.assign({
-        id, cat: ui.cat, expr: "", meaning: "", en: "", ko: "", ipa: "", start: null, end: null
+        id, cat: ui.cat, expr: "", meaning: "", en: "", ko: "", ipa: "", start: null, end: null, vid: ""
       }, fields));
       save();
       srs.queue = null;
@@ -1694,7 +1832,6 @@
         stopAll();
         ui.cat = key;
         ui.set = "0";
-        syncYouTube();
         renderShadowing();
       });
       renderSetSelect();
@@ -1851,7 +1988,7 @@
 
       if (srs.mode === "listen" && !srs.revealed && srs.spoken !== card.id) {
         srs.spoken = card.id;
-        speak(card.en);
+        sayCard(card);
       }
       if (srs.mode === "cloze" && !srs.revealed) {
         const inp = $("clozeInput");
@@ -1864,7 +2001,7 @@
       if (!card || srs.revealed) return;
       srs.revealed = true;
       renderSRS();
-      if (srs.mode !== "read") speak(card.en);
+      if (srs.mode !== "read") sayCard(card);
     }
 
     const normText = s => String(s).toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -1879,7 +2016,7 @@
         : `<span style="color:var(--danger); font-weight:700;">입력: "${esc(guess || "(공백)")}"</span> → 정답: <strong>${esc(span)}</strong>`;
       srs.revealed = true;
       renderSRS();
-      speak(card.en);
+      sayCard(card);
     }
 
     function gradeCard(q) {
@@ -1987,7 +2124,9 @@
         $(`view-${tab}`).classList.add("active");
         if (tab === "shadowing") renderShadowing();
         if (tab === "srs") { srs.queue = null; srs.revealed = false; srs.spoken = null; renderSRS(); }
+        if (tab === "video") renderVideo();
         if (tab === "deck") renderDeck();
+        updateDock();
       });
     });
 
@@ -2040,35 +2179,13 @@
       }
     });
 
-    $("toggleYtSetupBtn").addEventListener("click", () => $("ytSetupBox").classList.toggle("open"));
-    $("applyYtBtn").addEventListener("click", () => {
-      const vid = extractYouTubeId($("ytUrlInput").value);
-      if (!vid) { showToast("유효한 YouTube URL 또는 11자리 영상 ID를 입력해 주세요."); return; }
-      state.yt[ui.cat] = vid;
-      save();
-      syncYouTube();
-      $("ytSetupBox").classList.remove("open");
-      showToast("YouTube 영상이 연결되었습니다.");
-    });
-    $("clearYtBtn").addEventListener("click", () => {
-      delete state.yt[ui.cat];
-      save();
-      syncYouTube();
-      showToast("YouTube 연결이 해제되었습니다.");
-    });
-    $("captureTimeBtn").addEventListener("click", () => {
-      if (ytPlayer && ytPlayer.getCurrentTime) showToast(`현재 재생 위치: ${ytPlayer.getCurrentTime().toFixed(1)}초`);
-    });
-
     $("toggleAddBtn").addEventListener("click", () => $("customBox").classList.toggle("open"));
     $("saveCustomBtn").addEventListener("click", () => {
       const en = stripMarks($("newEn").value.trim());
       const ko = $("newKo").value.trim();
-      const s = parseFloat($("newStart").value);
-      const e = parseFloat($("newEnd").value);
       if (!en) { showToast("영어 문장을 입력해 주세요."); return; }
-      addUserCard({ cat: ui.cat, en, ko, start: Number.isFinite(s) ? s : null, end: Number.isFinite(e) ? e : null });
-      ["newEn", "newKo", "newStart", "newEnd"].forEach(id => { $(id).value = ""; });
+      addUserCard({ cat: ui.cat, en, ko });
+      ["newEn", "newKo"].forEach(id => { $(id).value = ""; });
       $("customBox").classList.remove("open");
       ui.set = "mine";
       renderSetSelect();
@@ -2128,7 +2245,7 @@
       if (!b) return;
       const act = b.dataset.act;
       if (act === "reveal") revealCard();
-      else if (act === "speak") { const c = cardById(srs.queue && srs.queue[0]); if (c) speak(c.en); }
+      else if (act === "speak") { const c = cardById(srs.queue && srs.queue[0]); if (c) sayCard(c); }
       else if (act === "grade") gradeCard(Number(b.dataset.q));
       else if (act === "check") checkCloze();
       else if (act === "more") { todayLog().x += 10; save(); srs.queue = null; updateStats(); renderSRS(); }
@@ -2146,6 +2263,161 @@
         if (srs.cram && (e.key === "2" || e.key === "4")) return;
         gradeCard(Number(e.key));
       }
+    });
+
+    // --- 영상 ---
+    const videoCards = yt => userUnified().filter(c => c.vid === yt).sort((a, b) => (a.start || 0) - (b.start || 0));
+    const fmtTime = sec => {
+      const t = Math.max(0, Number(sec) || 0);
+      return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+    };
+
+    function renderVideo() {
+      const v = curVideo();
+      updateDock();
+      $("videoWork").style.display = v ? "block" : "none";
+      if (v) {
+        $("videoTitle").textContent = v.title;
+        $("ytStatusText").textContent = v.title;
+        const list = videoCards(v.yt);
+        $("videoSentenceList").innerHTML = list.length
+          ? list.map(c => `
+            <div class="deck-item">
+              <div>
+                <div style="font-weight:600;"><span class="time-chip">${fmtTime(c.start)}–${fmtTime(c.end)}</span>${hl(c.marked)}</div>
+                ${c.ko ? `<div style="font-size:0.84rem; color:var(--muted); margin-top:2px;">${esc(c.ko)}</div>` : ""}
+              </div>
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                <button type="button" class="sm primary" data-act="play" data-id="${esc(c.id)}">▶</button>
+                <button type="button" class="sm danger" data-act="del" data-id="${esc(c.id)}">삭제</button>
+              </div>
+            </div>`).join("")
+          : `<p class="hint">아직 이 영상에서 저장한 문장이 없습니다. 좋은 표현이 나오면 시작·끝 지점을 잡고 문장을 적어 저장해 보세요.</p>`;
+      }
+      $("videoList").innerHTML = state.videos.length
+        ? state.videos.map(x => `
+          <div class="video-item">
+            <img class="video-thumb" src="https://i.ytimg.com/vi/${esc(x.yt)}/mqdefault.jpg" alt="" loading="lazy" />
+            <div class="meta">
+              <strong>${esc(x.title)}</strong>
+              <span>저장한 문장 ${videoCards(x.yt).length}개${x.id === vt.cur ? " · 열려 있음" : ""}</span>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <button type="button" class="sm primary" data-act="open" data-id="${esc(x.id)}">열기</button>
+              <button type="button" class="sm danger" data-act="del" data-id="${esc(x.id)}">삭제</button>
+            </div>
+          </div>`).join("")
+        : `<p class="hint">아직 추가한 영상이 없습니다. 위에 YouTube 링크를 붙여 넣어 보세요.</p>`;
+    }
+
+    function openVideo(id) {
+      const v = state.videos.find(x => x.id === id);
+      if (!v) return;
+      if (isOffline()) { showToast("오프라인에서는 영상을 재생할 수 없습니다."); return; }
+      stopAll();
+      vt.cur = v.id;
+      ["capStart", "capEnd", "capEn", "capKo", "capExpr", "capMeaning"].forEach(k => { $(k).value = ""; });
+      renderVideo();
+      withPlayer(v.yt, 0, false);
+      if (window.scrollTo) window.scrollTo(0, 0);
+    }
+
+    function fetchVideoTitle(v) {
+      const url = "https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + v.yt);
+      fetch(url).then(r => (r.ok ? r.json() : null)).then(d => {
+        if (d && d.title && v.autoTitle) {
+          v.title = String(d.title).slice(0, 120);
+          delete v.autoTitle;
+          save();
+          if (activeTab() === "video") renderVideo();
+        }
+      }).catch(() => {});
+    }
+
+    $("addVideoBtn").addEventListener("click", () => {
+      const yt = extractYouTubeId($("videoUrlInput").value);
+      if (!yt) { showToast("유효한 YouTube 링크를 입력해 주세요."); return; }
+      let v = state.videos.find(x => x.yt === yt);
+      if (!v) {
+        const title = $("videoTitleInput").value.trim();
+        v = { id: "v_" + yt, yt, title: title || `YouTube 영상 (${yt})` };
+        if (!title) v.autoTitle = true;
+        state.videos.unshift(v);
+        save();
+        if (!title) fetchVideoTitle(v);
+      }
+      $("videoUrlInput").value = "";
+      $("videoTitleInput").value = "";
+      if (isOffline()) { renderVideo(); showToast("영상을 목록에 추가했습니다. 재생은 온라인에서 가능합니다."); return; }
+      openVideo(v.id);
+    });
+
+    $("videoList").addEventListener("click", e => {
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      if (b.dataset.act === "open") openVideo(b.dataset.id);
+      else if (b.dataset.act === "del") {
+        if (!window.confirm("이 영상을 목록에서 삭제할까요?\n(저장한 문장은 그대로 남습니다.)")) return;
+        if (vt.cur === b.dataset.id) { stopAll(); vt.cur = null; }
+        state.videos = state.videos.filter(x => x.id !== b.dataset.id);
+        save();
+        renderVideo();
+      }
+    });
+    $("closeVideoBtn").addEventListener("click", () => { stopAll(); vt.cur = null; renderVideo(); });
+
+    const playerTime = () => { try { return ytReady ? ytPlayer.getCurrentTime() : null; } catch (e) { return null; } };
+    function nudge(delta) {
+      const t = playerTime();
+      if (t == null) return;
+      try { ytPlayer.seekTo(Math.max(0, t + delta), true); } catch (e) {}
+    }
+    $("back3Btn").addEventListener("click", () => nudge(-3));
+    $("fwd3Btn").addEventListener("click", () => nudge(3));
+    function capture(inputId) {
+      const t = playerTime();
+      if (t == null) { showToast("영상이 준비되면 다시 눌러 주세요."); return; }
+      $(inputId).value = (Math.round(t * 10) / 10).toFixed(1);
+    }
+    $("capStartBtn").addEventListener("click", () => capture("capStart"));
+    $("capEndBtn").addEventListener("click", () => capture("capEnd"));
+    function readSegment() {
+      const a = parseFloat($("capStart").value), b = parseFloat($("capEnd").value);
+      if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) {
+        showToast("시작 지점과 끝 지점을 먼저 잡아 주세요. (끝이 시작보다 뒤여야 합니다)");
+        return null;
+      }
+      return { start: a, end: b };
+    }
+    $("capPreviewBtn").addEventListener("click", () => {
+      const v = curVideo(), seg = readSegment();
+      if (!v || !seg) return;
+      stopAll();
+      playSegment(v.yt, seg.start, seg.end, session, () => {}, "");
+    });
+    $("capSaveBtn").addEventListener("click", () => {
+      const v = curVideo();
+      if (!v) return;
+      const seg = readSegment();
+      if (!seg) return;
+      const en = stripMarks($("capEn").value.trim());
+      if (!en) { showToast("영어 문장을 입력해 주세요."); return; }
+      addUserCard({
+        cat: validCat($("capCategory").value), en, ko: $("capKo").value.trim(),
+        expr: $("capExpr").value.trim(), meaning: $("capMeaning").value.trim(),
+        vid: v.yt, start: seg.start, end: seg.end
+      });
+      ["capStart", "capEnd", "capEn", "capKo", "capExpr", "capMeaning"].forEach(k => { $(k).value = ""; });
+      renderVideo();
+      showToast("문장을 저장했습니다. 쉐도잉 '내 문장'과 오늘의 학습에 추가됐어요.");
+    });
+    $("videoSentenceList").addEventListener("click", e => {
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      const c = cardById(b.dataset.id);
+      if (!c) return;
+      if (b.dataset.act === "play") sayCard(c);
+      else if (b.dataset.act === "del") { stopAll(); deleteUserCard(c.id); renderVideo(); showToast("삭제되었습니다."); }
     });
 
     // --- 표현 목록 ---
@@ -2167,7 +2439,7 @@
       if (!b) return;
       const c = cardById(b.dataset.id);
       if (!c) return;
-      if (b.dataset.act === "speak") speak(c.en);
+      if (b.dataset.act === "speak") sayCard(c);
       else if (b.dataset.act === "del" && c.user) { deleteUserCard(c.id); renderDeck(); showToast("삭제되었습니다."); }
     });
 
@@ -2192,13 +2464,13 @@
             state = normalizeState(parsed.state);
           } else if (parsed && (Array.isArray(parsed.cards) || Array.isArray(parsed.scripts))) {
             migrateV5(state, parsed.cards, parsed.scripts); // v5 백업 파일
+            upgradeVideos(state);
           } else {
             throw new Error("format");
           }
           save();
           srs.queue = null;
           applySettingsToUI();
-          syncYouTube();
           updateStats();
           renderDeck();
           showToast("백업 데이터를 복원했습니다.");
@@ -2237,6 +2509,8 @@
     const catOptions = CATS.map(c => `<option value="${c.key}">${esc(c.label)}</option>`).join("");
     $("qwCategory").innerHTML = catOptions;
     $("addCategory").innerHTML = catOptions;
+    $("capCategory").innerHTML = catOptions;
+    $("capCategory").value = "drama";
 
     applySettingsToUI();
     loadVoices();
@@ -2244,7 +2518,6 @@
       try { window.speechSynthesis.addEventListener("voiceschanged", loadVoices); } catch (e) {}
     }
     renderShadowing();
-    syncYouTube();
     updateStats();
 
     // 오프라인 지원: 서비스 워커가 앱 파일을 기기에 저장
