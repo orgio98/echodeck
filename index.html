@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
-  <title>EchoDeck v6 — 원어민·미드 표현 280 쉐도잉 & SRS</title>
+  <title>EchoDeck v6 — 원어민·미드 표현 420 쉐도잉 & SRS</title>
   <style>
     :root {
       --bg: #f4f6fb;
@@ -108,6 +108,22 @@
       margin: 18px auto;
       padding: 0 18px;
     }
+    .level-row {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 18px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .level-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .level-chips .chip { padding: 4px 12px; }
+    .badge.lv-mid, .fc-lv { background: #e0e7ff; color: #4338ca; }
+    .badge.lv-adv { background: #fae8ff; color: #a21caf; }
+    .fc-lv { margin-left: 6px; }
     .view { display: none; }
     .view.active { display: block; }
 
@@ -570,7 +586,7 @@
 <body>
   <header>
     <div class="header-inner">
-      <div class="brand">EchoDeck <span>v6 · 원어민·미드 표현 280</span></div>
+      <div class="brand">EchoDeck <span>v6 · 원어민·미드 표현 420</span></div>
       <div class="stats-pill">복습 <strong id="dueCountBadge">0</strong> · 새 표현 <strong id="newCountBadge">0</strong> · 🔥 <strong id="streakBadge">0</strong>일</div>
     </div>
     <nav class="tabs">
@@ -579,6 +595,10 @@
       <button type="button" class="tab-btn" data-tab="video">영상</button>
       <button type="button" class="tab-btn" data-tab="deck">표현 목록</button>
     </nav>
+    <div class="level-row">
+      <span>난이도</span>
+      <div id="levelChips" class="level-chips"></div>
+    </div>
   </header>
 
   <main>
@@ -1128,6 +1148,209 @@
       ]
     };
 
+    /* 중급·고급 표현. 형식은 PRESET과 같고, 각 배열 "끝에" 추가하세요. */
+    const PRESET_MID = {
+      business: [
+        ["touch on", "~을 간단히 언급하다", "I'd like to briefly {touch on} the budget before we move on.", "넘어가기 전에 예산 얘기를 잠깐 짚고 싶어요."],
+        ["iron out", "(세부 문제를) 해결하다, 조율하다", "We still need to {iron out} a few details in the contract.", "계약서의 세부 사항 몇 가지를 아직 조율해야 해요."],
+        ["get the ball rolling", "일을 시작하다", "Let's {get the ball rolling} with a quick round of introductions.", "간단한 자기소개로 시작해 봅시다."],
+        ["on short notice", "급하게, 촉박하게", "Thanks for joining {on such short notice}.", "이렇게 급하게 연락드렸는데 참석해 주셔서 감사합니다."],
+        ["sign off on", "~을 승인하다", "My manager needs to {sign off on} the budget first.", "먼저 팀장님이 예산을 승인해 주셔야 해요."]
+      ],
+      daily: [
+        ["swamped", "눈코 뜰 새 없이 바쁜", "I've been {swamped} with work all week.", "이번 주 내내 일에 파묻혀 지냈어."],
+        ["lose track of time", "시간 가는 줄 모르다", "Sorry I'm late. I completely {lost track of time}.", "늦어서 미안. 시간 가는 줄 몰랐어."],
+        ["pull an all-nighter", "밤을 새우다", "I {pulled an all-nighter} to finish the project.", "프로젝트 끝내느라 밤을 새웠어."],
+        ["hit the spot", "(음식 등이) 딱 좋다", "That hot soup really {hit the spot}.", "그 따뜻한 수프가 정말 딱이었어."],
+        ["kill time", "시간을 때우다", "I was just scrolling through my phone to {kill time}.", "그냥 시간 때우려고 휴대폰 보고 있었어."]
+      ],
+      react: [
+        ["That makes two of us", "나도 마찬가지야", "“I have no idea what's going on.” “{That makes two of us}.”", "“무슨 상황인지 전혀 모르겠어.” “나도 마찬가지야.”"],
+        ["I can't complain", "불만 없어, 잘 지내", "“How's the new job?” “{I can't complain}.”", "“새 직장은 어때?” “괜찮아, 불만 없어.”"],
+        ["You read my mind", "내 마음을 읽었네", "Coffee? {You read my mind}.", "커피? 내 마음을 읽었네."],
+        ["I'll take your word for it", "네 말을 믿을게", "I haven't seen it myself, but {I'll take your word for it}.", "내가 직접 보진 않았지만, 네 말을 믿을게."],
+        ["Better late than never", "늦더라도 안 하는 것보단 낫지", "You finally started exercising? {Better late than never}.", "드디어 운동 시작했어? 늦게라도 하는 게 어디야."]
+      ],
+      feelings: [
+        ["on edge", "신경이 곤두선, 초조한", "I've been {on edge} all day waiting for the results.", "결과 기다리느라 하루 종일 초조했어."],
+        ["get cold feet", "(막판에) 겁이 나다", "He {got cold feet} right before the interview.", "그는 면접 직전에 겁을 먹었어."],
+        ["thrilled", "몹시 기쁜", "I'm {thrilled} to hear you got the scholarship.", "네가 장학금 받았다니 정말 기뻐."],
+        ["bummed out", "낙담한, 우울한", "I'm a little {bummed out} that the concert got canceled.", "콘서트가 취소돼서 좀 우울해."],
+        ["take it personally", "기분 나쁘게 받아들이다", "Don't {take it personally}. He's like that with everyone.", "기분 나쁘게 받아들이지 마. 그 사람 누구한테나 그래."]
+      ],
+      request: [
+        ["Would it be possible to", "~하는 게 가능할까요?", "{Would it be possible to} move our meeting to Thursday?", "회의를 목요일로 옮길 수 있을까요?"],
+        ["I hate to ask, but", "이런 부탁 드리기 죄송하지만", "{I hate to ask, but} could you lend me twenty dollars?", "이런 부탁 미안한데, 20달러만 빌려줄 수 있어?"],
+        ["bear with me", "조금만 기다려 주세요", "Please {bear with me} for a moment while I check.", "확인하는 동안 잠시만 기다려 주세요."],
+        ["I'm sorry for the short notice", "급하게 말씀드려 죄송해요", "{I'm sorry for the short notice}, but can you come in tomorrow?", "급하게 말씀드려 죄송한데, 내일 나오실 수 있나요?"],
+        ["No pressure", "부담 갖지 마", "Let me know if you can make it. {No pressure}.", "올 수 있으면 알려 줘. 부담 갖지는 말고."]
+      ],
+      plans: [
+        ["pencil someone in", "일단 ~의 일정을 잡아 두다", "I'll {pencil you in} for Tuesday at three.", "일단 화요일 세 시로 잡아 둘게요."],
+        ["bail on", "~와의 약속을 깨다", "Sorry to {bail on} you, but I'm not feeling well.", "약속 깨서 미안한데, 몸이 좀 안 좋아."],
+        ["squeeze in", "(일정 사이에) 끼워 넣다", "I can {squeeze in} a quick lunch between meetings.", "회의 사이에 잠깐 점심은 먹을 수 있어."],
+        ["tag along", "따라가다", "Do you mind if I {tag along}?", "나도 따라가도 돼?"],
+        ["move up", "(일정을) 앞당기다", "Can we {move the meeting up} to ten?", "회의를 열 시로 앞당길 수 있을까요?"]
+      ],
+      travel: [
+        ["fully booked", "예약이 꽉 찬", "I'm sorry, we're {fully booked} tonight.", "죄송합니다, 오늘 밤은 예약이 꽉 찼습니다."],
+        ["have a layover", "경유하다", "I {have a three-hour layover} in Chicago.", "시카고에서 세 시간 경유해요."],
+        ["to-go box", "포장 용기", "Could I get a {to-go box} for the rest of this?", "남은 음식 싸 갈 포장 용기 좀 주시겠어요?"],
+        ["on the house", "가게에서 서비스로 주는", "Dessert is {on the house} tonight.", "오늘 밤 디저트는 서비스입니다."],
+        ["jet-lagged", "시차 때문에 피곤한", "I'm still a bit {jet-lagged} from the flight.", "비행 때문에 아직 시차 적응이 안 됐어요."]
+      ],
+      email: [
+        ["Just checking in", "확인차 연락드려요", "{Just checking in} to see how the project is going.", "프로젝트가 어떻게 진행되고 있는지 확인차 연락드려요."],
+        ["Please disregard", "~은 무시해 주세요", "{Please disregard} my previous email. I sent the wrong file.", "이전 메일은 무시해 주세요. 파일을 잘못 보냈습니다."],
+        ["as of", "~부로, ~ 기준으로", "{As of} Monday, I'll be working from the new office.", "월요일부터는 새 사무실에서 근무합니다."],
+        ["I'll be out of the office", "부재중일 예정입니다", "{I'll be out of the office} until next Wednesday.", "다음 주 수요일까지 부재중입니다."],
+        ["get hold of", "~와 연락이 닿다", "I've been trying to {get hold of} you all morning.", "오전 내내 연락드리려고 했어요."]
+      ],
+      opinion: [
+        ["I'm leaning toward", "~ 쪽으로 마음이 기울다", "{I'm leaning toward} the second option.", "저는 두 번째 안 쪽으로 마음이 기울어요."],
+        ["That's a fair point", "타당한 지적이에요", "{That's a fair point}. I hadn't considered that.", "타당한 지적이네요. 그건 생각 못 했어요."],
+        ["As far as I'm concerned", "내 생각으로는", "{As far as I'm concerned}, the matter is settled.", "제 생각엔 그 문제는 이미 끝난 얘기예요."],
+        ["It's a matter of", "~의 문제다", "{It's a matter of} priorities, not money.", "그건 돈이 아니라 우선순위의 문제예요."],
+        ["jump to conclusions", "성급히 결론짓다", "Let's not {jump to conclusions} before we have all the facts.", "사실을 다 파악하기 전에 성급히 결론짓지 맙시다."]
+      ],
+      life: [
+        ["get a second opinion", "다른 의사의 소견을 듣다", "I think you should {get a second opinion} before the surgery.", "수술 전에 다른 의사 소견도 들어 보는 게 좋겠어."],
+        ["live paycheck to paycheck", "월급으로 근근이 살다", "A lot of people are {living paycheck to paycheck} these days.", "요즘은 월급으로 근근이 사는 사람이 많아."],
+        ["worth every penny", "돈이 하나도 아깝지 않은", "This mattress was {worth every penny}.", "이 매트리스는 돈이 하나도 안 아까웠어."],
+        ["get around to", "(미루던 일을) 마침내 하다", "I finally {got around to} cleaning the garage.", "미루던 차고 청소를 드디어 했어."],
+        ["run a fever", "열이 나다", "He's been {running a fever} since last night.", "그는 어젯밤부터 열이 나."]
+      ],
+      drama: [
+        ["Let me get this straight", "정리해 보자면", "{Let me get this straight}. You quit without telling anyone?", "정리해 보자. 아무한테도 말 안 하고 그만뒀다고?"],
+        ["I'm not buying it", "난 안 믿어", "Nice story, but {I'm not buying it}.", "그럴듯한 얘기지만, 난 안 믿어."],
+        ["beside the point", "논점에서 벗어난", "Whether I like him is {beside the point}.", "내가 그 사람을 좋아하느냐는 논점이 아니야."],
+        ["Rumor has it", "소문에 의하면", "{Rumor has it} they're getting a new boss.", "소문에 의하면 새 상사가 온대."],
+        ["Speak of the devil", "호랑이도 제 말 하면 온다더니", "{Speak of the devil}! We were just talking about you.", "호랑이도 제 말 하면 온다더니! 방금 네 얘기 하고 있었어."]
+      ],
+      conflict: [
+        ["You're overreacting", "과민 반응이야", "It was just a joke. {You're overreacting}.", "그냥 농담이었잖아. 너무 과민 반응이야."],
+        ["get off my back", "그만 좀 들볶아", "I said I'd do it, so {get off my back}.", "한다고 했잖아. 그만 좀 들볶아."],
+        ["uncalled for", "지나친, 부적절한", "Hey, that was {uncalled for}.", "야, 그건 좀 지나쳤어."],
+        ["put words in my mouth", "내가 하지도 않은 말을 했다고 하다", "Don't {put words in my mouth}. I never said that.", "내가 하지도 않은 말 지어내지 마. 난 그런 말 한 적 없어."],
+        ["clear the air", "오해를 풀다", "I think we need to sit down and {clear the air}.", "우리 앉아서 오해를 좀 풀어야 할 것 같아."]
+      ],
+      romance: [
+        ["head over heels", "홀딱 반한", "He's {head over heels} for her.", "그는 그녀에게 홀딱 반했어."],
+        ["lead someone on", "마음 있는 척 기대하게 만들다", "If you're not interested, don't {lead him on}.", "관심 없으면 괜히 기대하게 만들지 마."],
+        ["pop the question", "청혼하다", "He's planning to {pop the question} on their anniversary.", "그는 기념일에 청혼할 계획이야."],
+        ["ghost someone", "(연락을 끊고) 잠수 타다", "We went on two dates, and then he just {ghosted me}.", "두 번 데이트하고 나서 그 사람이 그냥 잠수 탔어."],
+        ["third wheel", "커플 사이에 낀 사람", "I don't want to be the {third wheel} on your date.", "너희 데이트에 눈치 없이 끼고 싶지 않아."]
+      ],
+      crisis: [
+        ["We've got a situation", "문제가 생겼어", "Boss, {we've got a situation} downstairs.", "대장, 아래층에 문제가 생겼습니다."],
+        ["buy time", "시간을 벌다", "Keep him talking. I need you to {buy me some time}.", "계속 말 시켜. 시간 좀 벌어 줘."],
+        ["onto something", "뭔가 실마리를 잡은", "Wait, I think you're {onto something}.", "잠깐, 네가 뭔가 실마리를 잡은 것 같아."],
+        ["lay low", "조용히 숨어 지내다", "You should {lay low} until this blows over.", "이 일이 잠잠해질 때까지 조용히 지내."],
+        ["back someone up", "~를 지원하다, 편들다", "If things go wrong, I need you to {back me up}.", "일이 틀어지면 네가 날 받쳐 줘야 해."]
+      ]
+    };
+
+    const PRESET_ADV = {
+      business: [
+        ["move the needle", "눈에 띄는 변화를 만들다", "A small discount won't {move the needle} on sales.", "소폭 할인으로는 매출에 눈에 띄는 변화가 없을 거예요."],
+        ["low-hanging fruit", "쉽게 얻을 수 있는 성과", "Let's start with the {low-hanging fruit} and tackle the harder problems later.", "쉬운 것부터 해결하고 어려운 문제는 나중에 다룹시다."],
+        ["get buy-in", "동의와 지지를 얻다", "We need to {get buy-in} from the leadership team before we proceed.", "진행하기 전에 경영진의 동의를 얻어야 합니다."],
+        ["table", "(안건을) 보류하다 (미국식)", "Let's {table} this discussion until we have the final numbers.", "최종 수치가 나올 때까지 이 논의는 보류합시다."],
+        ["bandwidth", "(일을 더 맡을) 여력", "I don't have the {bandwidth} to take on another project right now.", "지금은 프로젝트를 하나 더 맡을 여력이 없어요."]
+      ],
+      daily: [
+        ["on the fence", "결정을 못 하고 망설이는", "I'm still {on the fence} about buying a new car.", "새 차를 살지 아직 결정을 못 했어."],
+        ["a blessing in disguise", "전화위복", "Losing that job turned out to be {a blessing in disguise}.", "그 직장을 잃은 게 결국 전화위복이 됐어."],
+        ["go the extra mile", "한층 더 노력하다", "She always {goes the extra mile} for her customers.", "그녀는 고객을 위해 항상 한 걸음 더 노력해."],
+        ["take something with a grain of salt", "걸러서 듣다", "I'd {take that review with a grain of salt}.", "나라면 그 후기는 걸러서 들을 거야."],
+        ["a creature of habit", "습관대로 사는 사람", "I order the same thing every time. I'm {a creature of habit}.", "난 매번 같은 걸 시켜. 습관대로 사는 사람이라."]
+      ],
+      react: [
+        ["I wouldn't put it past someone", "그 사람이라면 그러고도 남지", "He lied about it? {I wouldn't put it past him}.", "걔가 거짓말했다고? 걔라면 그러고도 남지."],
+        ["That's a tall order", "그건 무리한 요구야", "Finish it by tomorrow? {That's a tall order}.", "내일까지 끝내라고? 그건 좀 무리야."],
+        ["You took the words right out of my mouth", "내가 하려던 말이야", "“This meeting could have been an email.” “{You took the words right out of my mouth}.”", "“이 회의는 메일로 해도 됐잖아.” “내가 하려던 말이야.”"],
+        ["Easier said than done", "말이야 쉽지", "Just stop worrying? {Easier said than done}.", "그냥 걱정을 그만하라고? 말이야 쉽지."],
+        ["I stand corrected", "내가 틀렸네", "Oh, it was 2019, not 2018. {I stand corrected}.", "아, 2018년이 아니라 2019년이었구나. 내가 틀렸네."]
+      ],
+      feelings: [
+        ["at the end of one's rope", "인내심이 한계에 다다른", "I'm {at the end of my rope} with these delays.", "계속되는 지연에 이제 인내심이 한계야."],
+        ["wear one's heart on one's sleeve", "감정을 숨기지 않다", "She {wears her heart on her sleeve}, so you always know how she feels.", "그녀는 감정을 숨기지 않아서 기분이 어떤지 늘 알 수 있어."],
+        ["bittersweet", "시원섭섭한", "Graduation was a {bittersweet} moment for all of us.", "졸업은 우리 모두에게 시원섭섭한 순간이었어."],
+        ["beside oneself", "(감정이 북받쳐) 어쩔 줄 모르는", "She was {beside herself} with worry when he didn't call.", "그가 전화하지 않자 그녀는 걱정돼서 어쩔 줄 몰랐어."],
+        ["come to terms with", "(힘든 일을) 받아들이다", "It took him years to {come to terms with} the loss.", "그가 그 상실을 받아들이는 데는 몇 년이 걸렸어."]
+      ],
+      request: [
+        ["I don't mean to impose", "폐를 끼치려는 건 아니지만", "{I don't mean to impose}, but could I stay one more night?", "폐를 끼치려는 건 아닌데, 하룻밤만 더 묵어도 될까요?"],
+        ["I'd rather not", "안 하는 편이 좋겠어요 (완곡한 거절)", "{I'd rather not} talk about it right now, if that's okay.", "괜찮다면 지금은 그 얘기를 안 하고 싶어요."],
+        ["With all due respect", "외람된 말씀이지만", "{With all due respect}, I think we're missing the point.", "외람된 말씀이지만, 우리가 핵심을 놓치고 있는 것 같습니다."],
+        ["I take full responsibility", "전적으로 제 책임입니다", "{I take full responsibility} for the mistake.", "그 실수는 전적으로 제 책임입니다."],
+        ["Would you be open to", "~할 의향이 있으신가요?", "{Would you be open to} trying a different approach?", "다른 방식을 시도해 볼 의향이 있으신가요?"]
+      ],
+      plans: [
+        ["up in the air", "아직 미정인", "Our vacation plans are still {up in the air}.", "우리 휴가 계획은 아직 미정이야."],
+        ["on the spur of the moment", "즉흥적으로", "We decided to drive to the coast {on the spur of the moment}.", "우린 즉흥적으로 바닷가까지 드라이브하기로 했어."],
+        ["fall through", "무산되다", "Our dinner plans {fell through} at the last second.", "저녁 약속이 막판에 무산됐어."],
+        ["clear one's schedule", "일정을 비우다", "I'll {clear my schedule} for the whole afternoon.", "오후 일정을 통째로 비워 둘게."],
+        ["set in stone", "확정된, 바꿀 수 없는", "Nothing is {set in stone} yet, so we can still change the date.", "아직 확정된 건 없으니 날짜는 바꿀 수 있어."]
+      ],
+      travel: [
+        ["off the beaten path", "사람들이 잘 모르는, 한적한", "We're looking for something a little {off the beaten path}.", "사람들이 잘 안 가는 한적한 곳을 찾고 있어요."],
+        ["tourist trap", "관광객 상대로 바가지 씌우는 곳", "That market is a bit of a {tourist trap}, to be honest.", "솔직히 그 시장은 관광객 상대로 바가지 씌우는 곳이에요."],
+        ["splurge on", "~에 큰돈을 쓰다", "We decided to {splurge on} a nice hotel for our last night.", "마지막 밤에는 좋은 호텔에 돈을 좀 쓰기로 했어요."],
+        ["get one's bearings", "방향 감각을 잡다", "Give me a second to {get my bearings}.", "어디가 어딘지 파악할 시간을 잠깐만 줘."],
+        ["complimentary", "무료로 제공되는", "Is breakfast {complimentary}, or is there an extra charge?", "조식은 무료인가요, 아니면 추가 요금이 있나요?"]
+      ],
+      email: [
+        ["Per our conversation", "말씀 나눈 대로", "{Per our conversation}, I've attached the revised quote.", "말씀 나눈 대로 수정한 견적서를 첨부합니다."],
+        ["flag", "(문제를) 짚어 알리다", "I'd like to {flag} a potential issue with the timeline.", "일정과 관련해 문제가 될 수 있는 부분을 짚어 드리고 싶습니다."],
+        ["Please don't hesitate to", "주저 말고 ~해 주세요", "{Please don't hesitate to} contact me if you need anything else.", "더 필요한 것이 있으면 주저 말고 연락 주세요."],
+        ["in a timely manner", "제때에", "We'll make sure the order is delivered {in a timely manner}.", "주문하신 물품이 제때 배송되도록 하겠습니다."],
+        ["for your reference", "참고하시라고", "I've included last year's figures {for your reference}.", "참고하시라고 작년 수치를 함께 넣었습니다."]
+      ],
+      opinion: [
+        ["I beg to differ", "제 생각은 다릅니다", "{I beg to differ}. The data tells a different story.", "제 생각은 다릅니다. 데이터는 다른 얘기를 하고 있어요."],
+        ["the elephant in the room", "다들 알지만 말 꺼내기 꺼리는 문제", "Let's address {the elephant in the room}: we're over budget.", "다들 말을 아끼는 문제부터 얘기하죠. 예산을 초과했습니다."],
+        ["a double-edged sword", "양날의 검", "Working from home is {a double-edged sword}.", "재택근무는 양날의 검이에요."],
+        ["for the sake of argument", "논의를 위해 가정하자면", "Let's say, {for the sake of argument}, that the plan fails.", "논의를 위해, 그 계획이 실패한다고 가정해 봅시다."],
+        ["read between the lines", "행간을 읽다", "If you {read between the lines}, she's not happy with the deal.", "행간을 읽어 보면, 그녀는 그 거래가 마음에 안 드는 거예요."]
+      ],
+      life: [
+        ["cost an arm and a leg", "엄청나게 비싸다", "Fixing the car is going to {cost an arm and a leg}.", "차 수리비가 엄청나게 나올 거야."],
+        ["make ends meet", "겨우 생계를 꾸리다", "They're both working two jobs to {make ends meet}.", "그들은 생계를 꾸리려고 둘 다 투잡을 뛰고 있어."],
+        ["on the mend", "회복 중인", "I was pretty sick last week, but I'm {on the mend} now.", "지난주엔 많이 아팠는데 지금은 회복 중이야."],
+        ["tighten one's belt", "허리띠를 졸라매다", "We'll have to {tighten our belts} until I find a new job.", "내가 새 직장을 구할 때까지 허리띠를 졸라매야 해."],
+        ["burn the candle at both ends", "무리해서 몸을 혹사하다", "You can't keep {burning the candle at both ends} like this.", "이렇게 계속 몸을 혹사하면 안 돼."]
+      ],
+      drama: [
+        ["The plot thickens", "일이 점점 복잡해지네", "He was there that night too? {The plot thickens}.", "그 사람도 그날 밤 거기 있었다고? 일이 점점 복잡해지네."],
+        ["cut to the chase", "본론으로 들어가다", "I don't have much time, so let's {cut to the chase}.", "시간이 별로 없으니 본론으로 들어가죠."],
+        ["The ball is in your court", "이제 네가 결정할 차례야", "I've made my offer. {The ball is in your court}.", "난 제안을 했어. 이제 네가 결정할 차례야."],
+        ["I rest my case", "더 말할 것도 없지", "He's late again. {I rest my case}.", "걔 또 늦었네. 더 말할 것도 없지."],
+        ["read the room", "분위기를 파악하다", "Come on, {read the room}. Nobody's in the mood for jokes.", "분위기 좀 파악해. 아무도 농담할 기분 아니야."]
+      ],
+      conflict: [
+        ["throw someone under the bus", "남을 희생양으로 삼다", "I can't believe he {threw me under the bus} in front of the client.", "그가 고객 앞에서 날 희생양으로 삼다니 믿을 수가 없어."],
+        ["hold a grudge", "앙심을 품다", "It was years ago. Why are you still {holding a grudge}?", "몇 년 전 일이잖아. 왜 아직도 마음에 담아 두고 있어?"],
+        ["bury the hatchet", "화해하다", "It's time we {buried the hatchet} and moved forward.", "이제 화해하고 앞으로 나아갈 때야."],
+        ["add fuel to the fire", "불난 집에 부채질하다", "Bringing that up now will only {add fuel to the fire}.", "지금 그 얘기를 꺼내면 불난 집에 부채질하는 꼴이야."],
+        ["give someone the benefit of the doubt", "일단 믿어 주다", "Let's {give her the benefit of the doubt} for now.", "일단은 그녀를 믿어 주자."]
+      ],
+      romance: [
+        ["tie the knot", "결혼하다", "They're finally {tying the knot} next spring.", "그들은 드디어 내년 봄에 결혼해."],
+        ["on the rocks", "(관계가) 위태로운", "I heard their marriage is {on the rocks}.", "그들의 결혼 생활이 위태롭다고 들었어."],
+        ["have a soft spot for", "~에게 약하다, 각별한 애정이 있다", "I've always {had a soft spot for} him.", "난 늘 그 사람한테 약했어."],
+        ["play hard to get", "튕기다", "Stop {playing hard to get} and just text her back.", "그만 튕기고 그냥 답장해."],
+        ["sweep someone off their feet", "홀딱 반하게 만들다", "He completely {swept her off her feet}.", "그는 그녀를 완전히 반하게 만들었어."]
+      ],
+      crisis: [
+        ["a long shot", "가능성이 낮은 시도", "It's {a long shot}, but it might be our only option.", "가능성은 낮지만, 그게 유일한 방법일지도 몰라."],
+        ["connect the dots", "단서를 연결해 전모를 파악하다", "Once we {connected the dots}, it all made sense.", "단서들을 연결하고 나니 모든 게 이해됐어."],
+        ["pull some strings", "연줄을 쓰다", "I might be able to {pull some strings} and get you in.", "내가 연줄을 좀 써서 널 들여보낼 수 있을지도 몰라."],
+        ["The clock is ticking", "시간이 얼마 없어", "We need a decision now. {The clock is ticking}.", "지금 결정해야 해. 시간이 얼마 없어."],
+        ["cover one's tracks", "흔적을 지우다", "Whoever did this knew how to {cover their tracks}.", "누가 했든 흔적을 지울 줄 아는 사람이야."]
+      ]
+    };
+
     /* ================================================================
        2. 유틸 & 데이터 모델
        ================================================================ */
@@ -1171,14 +1394,21 @@
     const hl = marked => esc(marked).replace(/\{(.+?)\}/, '<mark class="key">$1</mark>');
     const keySpan = marked => { const m = marked.match(/\{(.+?)\}/); return m ? m[1] : ""; };
 
+    const LEVELS = [
+      { key: "basic", label: "기본", data: PRESET, idTag: "" },
+      { key: "mid", label: "중급", data: PRESET_MID, idTag: "m" },
+      { key: "adv", label: "고급", data: PRESET_ADV, idTag: "a" }
+    ];
+    const levelLabel = key => (LEVELS.find(l => l.key === key) || LEVELS[0]).label;
+
     const PRESET_CARDS = [];
-    CATS.forEach(c => (PRESET[c.key] || []).forEach((r, i) => {
+    LEVELS.forEach(lv => CATS.forEach(c => (lv.data[c.key] || []).forEach((r, i) => {
       PRESET_CARDS.push({
-        id: `${c.key}_${i + 1}`, cat: c.key, n: i + 1,
+        id: `${c.key}_${lv.idTag}${i + 1}`, cat: c.key, n: i + 1, level: lv.key,
         expr: r[0], meaning: r[1], marked: r[2], en: stripMarks(r[2]), ko: r[3],
         ipa: "", start: null, end: null, user: false
       });
-    }));
+    })));
     // 새 표현은 카테고리를 번갈아 가며 소개
     const PRESET_ORDERED = [...PRESET_CARDS].sort((a, b) => a.n - b.n);
 
@@ -1190,7 +1420,7 @@
         yt: {},
         videos: [],
         log: {},
-        settings: { newPerDay: 10, rate: 1, voice: "", gap: true, hideEn: false, hideKo: false, repeat: 1 }
+        settings: { newPerDay: 10, rate: 1, voice: "", gap: true, hideEn: false, hideKo: false, repeat: 1, levels: ["basic", "mid", "adv"] }
       };
     }
 
@@ -1206,6 +1436,9 @@
       if (Array.isArray(raw.videos)) st.videos = raw.videos.filter(v => v && v.id && v.yt);
       if (raw.log && typeof raw.log === "object") st.log = raw.log;
       if (raw.settings && typeof raw.settings === "object") Object.assign(st.settings, raw.settings);
+      if (!Array.isArray(st.settings.levels)) st.settings.levels = ["basic", "mid", "adv"];
+      st.settings.levels = st.settings.levels.filter(k => LEVELS.some(l => l.key === k));
+      if (!st.settings.levels.length) st.settings.levels = ["basic", "mid", "adv"];
       return upgradeVideos(st);
     }
 
@@ -1309,6 +1542,11 @@
     }
     const allCards = () => [...userUnified(), ...PRESET_CARDS];
     const cardById = id => allCards().find(c => c.id === id);
+    // 선택한 난이도의 표현만 (내가 추가한 표현은 항상 포함)
+    const levelOn = c => c.user || state.settings.levels.includes(c.level);
+    const studyCards = () => allCards().filter(levelOn);
+    const levelBadge = c => (c.level === "mid" ? `<span class="badge lv-mid">중급</span>`
+      : c.level === "adv" ? `<span class="badge lv-adv">고급</span>` : "");
 
     function cardStatus(id) {
       const p = state.progress[id];
@@ -1342,7 +1580,7 @@
 
     function updateStats() {
       const today = todayStr();
-      const cards = allCards();
+      const cards = studyCards();
       const due = cards.filter(c => state.progress[c.id] && state.progress[c.id].dueDate <= today).length;
       const unseen = cards.filter(c => !state.progress[c.id]).length;
       $("dueCountBadge").textContent = due;
@@ -1362,7 +1600,7 @@
     }
 
     function catChipItems(withAll) {
-      const cards = allCards();
+      const cards = studyCards();
       const items = CATS.map(c => ({ key: c.key, label: `${c.label} (${cards.filter(x => x.cat === c.key).length})` }));
       if (withAll) items.unshift({ key: "all", label: `전체 (${cards.length})` });
       return items;
@@ -1459,7 +1697,7 @@
     /* ================================================================
        4. 쉐도잉 탭
        ================================================================ */
-    const ui = { cat: CATS[0].key, set: "0" };
+    const ui = { cat: CATS[0].key, set: "" };
     let session = 0;
     let playing = null; // { i, mode: "single" | "loop" | "seq" }
     let gapTimer = null;
@@ -1572,25 +1810,33 @@
       }, 120);
     }
 
+    // 세트 목록: 선택한 난이도별로 10문장씩 묶음 + 내 문장
+    function setOptions() {
+      const opts = [];
+      LEVELS.filter(lv => state.settings.levels.includes(lv.key)).forEach(lv => {
+        const list = PRESET_CARDS.filter(c => c.cat === ui.cat && c.level === lv.key);
+        const sets = Math.ceil(list.length / SET_SIZE);
+        for (let i = 0; i < sets; i++) {
+          const cards = list.slice(i * SET_SIZE, (i + 1) * SET_SIZE);
+          opts.push({ value: `${lv.key}:${i}`, label: `${lv.label}${sets > 1 ? ` 세트 ${i + 1}` : ""} (${cards.length}문장)`, cards });
+        }
+      });
+      return opts;
+    }
+
     function currentSetCards() {
       if (ui.set === "mine") return userUnified().filter(c => c.cat === ui.cat);
-      const list = PRESET_CARDS.filter(c => c.cat === ui.cat);
-      const s = Number(ui.set) || 0;
-      return list.slice(s * SET_SIZE, s * SET_SIZE + SET_SIZE);
+      const opt = setOptions().find(o => o.value === ui.set);
+      return opt ? opt.cards : [];
     }
 
     function renderSetSelect() {
-      const total = PRESET_CARDS.filter(c => c.cat === ui.cat).length;
-      const sets = Math.ceil(total / SET_SIZE);
+      const opts = setOptions();
       const mine = state.userCards.filter(u => validCat(u.cat) === ui.cat).length;
-      if (ui.set !== "mine" && Number(ui.set) >= sets) ui.set = "0";
-      let html = "";
-      for (let i = 0; i < sets; i++) {
-        const from = i * SET_SIZE + 1, to = Math.min(total, (i + 1) * SET_SIZE);
-        html += `<option value="${i}">세트 ${i + 1} (${from}–${to})</option>`;
-      }
-      html += `<option value="mine">내 문장 (${mine})</option>`;
-      $("setSelect").innerHTML = html;
+      if (ui.set !== "mine" && !opts.some(o => o.value === ui.set)) ui.set = opts.length ? opts[0].value : "mine";
+      $("setSelect").innerHTML =
+        opts.map(o => `<option value="${o.value}">${esc(o.label)}</option>`).join("") +
+        `<option value="mine">내 문장 (${mine})</option>`;
       $("setSelect").value = ui.set;
     }
 
@@ -1627,7 +1873,7 @@
           <div class="sentence-item" data-i="${i}">
             <div class="item-head">
               <div>${c.expr ? `<span class="key-expr-tag">${esc(c.expr)}${c.meaning ? ` <em>· ${esc(c.meaning)}</em>` : ""}</span>` : ""}</div>
-              ${statusBadge(c.id)}
+              <div style="white-space:nowrap;">${levelBadge(c)} ${statusBadge(c.id)}</div>
             </div>
             <div class="en-line ${hideEn ? "blurred" : ""}" data-reveal="1">
               ${timing ? `<span class="time-chip">${c.vid ? "🎬 " : ""}${c.start}s–${c.end}s</span>` : ""}${tokenize(c, i)}
@@ -1831,7 +2077,7 @@
       renderChips("shadowCatChips", CATS, ui.cat, key => {
         stopAll();
         ui.cat = key;
-        ui.set = "0";
+        ui.set = "";
         renderShadowing();
       });
       renderSetSelect();
@@ -1866,7 +2112,7 @@
       const today = todayStr();
       const inCat = c => srs.cat === "all" || c.cat === srs.cat;
       const users = userUnified().filter(inCat);
-      const presets = PRESET_ORDERED.filter(inCat);
+      const presets = PRESET_ORDERED.filter(c => inCat(c) && levelOn(c));
       const pool = [...users, ...presets];
       if (srs.cram) {
         srs.queue = shuffle(pool.map(c => c.id));
@@ -1912,7 +2158,7 @@
       });
 
       if (!srs.queue) buildQueue();
-      const cards = allCards();
+      const cards = studyCards();
       const byId = new Map(cards.map(c => [c.id, c]));
       srs.queue = srs.queue.filter(id => byId.has(id));
 
@@ -1945,7 +2191,7 @@
         ? `자유 연습 · 남은 카드 <strong>${srs.queue.length}</strong>`
         : `남은 카드 <strong>${srs.queue.length}</strong> (복습 ${srs.queue.length - newInQueue} · 새 표현 ${newInQueue})`;
 
-      const head = `<div><span class="fc-cat">${esc(catLabel(card.cat))}</span>${isNew && !srs.cram ? `<span class="fc-cat fc-new">NEW</span>` : ""}</div>`;
+      const head = `<div><span class="fc-cat">${esc(catLabel(card.cat))}</span>${card.level && card.level !== "basic" ? `<span class="fc-cat fc-lv">${levelLabel(card.level)}</span>` : ""}${isNew && !srs.cram ? `<span class="fc-cat fc-new">NEW</span>` : ""}</div>`;
       const promptKo = card.ko || card.meaning || "(해석 없음)";
       const hint = card.ko && card.expr && card.meaning ? `핵심 표현 힌트: ${esc(card.meaning)}` : "";
       let front = "";
@@ -2044,7 +2290,7 @@
     const deck = { cat: "all" };
 
     function renderProgress() {
-      const cards = allCards();
+      const cards = studyCards();
       const count = list => {
         let m = 0, l = 0;
         list.forEach(c => { const s = cardStatus(c.id); if (s === "mastered") m++; else if (s === "learning") l++; });
@@ -2068,7 +2314,7 @@
       renderChips("deckCatChips", catChipItems(true), deck.cat, key => { deck.cat = key; renderDeck(); });
       const q = $("deckSearchInput").value.trim().toLowerCase();
       const today = todayStr();
-      const list = allCards().filter(c =>
+      const list = studyCards().filter(c =>
         (deck.cat === "all" || c.cat === deck.cat) &&
         (!q || [c.expr, c.meaning, c.en, c.ko].some(v => v.toLowerCase().includes(q)))
       );
@@ -2091,6 +2337,7 @@
                 ${esc(c.expr || c.en)}
                 ${c.ipa ? `<span style="font-weight:400; color:var(--muted); font-size:0.84rem;">${esc(c.ipa)}</span>` : ""}
                 ${deck.cat === "all" ? `<span class="badge cat">${esc(catLabel(c.cat))}</span>` : ""}
+                ${levelBadge(c)}
                 ${c.user ? `<span class="badge cat">내 표현</span>` : ""}
                 ${badge}
               </div>
@@ -2495,7 +2742,41 @@
     /* ================================================================
        8. 시작
        ================================================================ */
+    function renderLevelChips() {
+      const on = state.settings.levels;
+      $("levelChips").innerHTML = LEVELS.map(lv => {
+        const count = PRESET_CARDS.filter(c => c.level === lv.key).length;
+        return `<button type="button" class="chip ${on.includes(lv.key) ? "active" : ""}" data-level="${lv.key}">${lv.label} ${count}</button>`;
+      }).join("");
+    }
+    $("levelChips").addEventListener("click", e => {
+      const b = e.target.closest("[data-level]");
+      if (!b) return;
+      const key = b.dataset.level;
+      const on = state.settings.levels;
+      if (on.includes(key)) {
+        if (on.length === 1) { showToast("난이도는 하나 이상 선택해야 합니다."); return; }
+        state.settings.levels = on.filter(k => k !== key);
+      } else {
+        state.settings.levels = LEVELS.map(l => l.key).filter(k => k === key || on.includes(k));
+      }
+      save();
+      stopAll();
+      srs.queue = null;
+      srs.revealed = false;
+      srs.feedback = "";
+      srs.spoken = null;
+      renderLevelChips();
+      updateStats();
+      const tab = activeTab();
+      if (tab === "shadowing") { ui.set = ""; renderShadowing(); }
+      else if (tab === "srs") renderSRS();
+      else if (tab === "video") renderVideo();
+      else if (tab === "deck") renderDeck();
+    });
+
     function applySettingsToUI() {
+      renderLevelChips();
       const s = state.settings;
       $("rateSelect").value = String(s.rate);
       if (!$("rateSelect").value) { s.rate = 1; $("rateSelect").value = "1"; }
